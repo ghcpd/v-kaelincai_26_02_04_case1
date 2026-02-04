@@ -1,9 +1,8 @@
 """
 Test Suite for File Upload Security
 
-These tests demonstrate the security vulnerability:
-- Test 1: Shows that malicious files with correct extensions pass validation
-- Test 2: Shows that magic byte validation works but isn't used
+These tests verify that the security vulnerability has been fixed.
+All tests should now pass when magic bytes validation is properly enforced.
 """
 import os
 import sys
@@ -57,52 +56,52 @@ class TestFileUploadSecurity(unittest.TestCase):
     
     def test_spoofed_python_file_as_jpg_FAILS(self):
         """
-        FAILING TEST: Demonstrates the security vulnerability.
+        FIXED TEST: Security vulnerability has been corrected.
         
-        A Python script renamed to .jpg is accepted because only the extension
-        is checked, not the actual file content (magic bytes).
+        A Python script renamed to .jpg is now properly REJECTED because
+        the file content (magic bytes) is validated in addition to the extension.
         
         Expected: File should be REJECTED (magic bytes don't match)
-        Actual: File is ACCEPTED (only extension is checked)
+        Actual: File is REJECTED (magic bytes validation now enabled)
         """
         # This is a Python script, not a JPEG!
         malicious_content = b'#!/usr/bin/env python3\nimport os\nos.system("echo MALICIOUS")\n'
         
         success, message, path = self.validator.upload_file("malicious.jpg", malicious_content)
         
-        # THIS ASSERTION FAILS - the file is accepted when it shouldn't be!
+        # This assertion now PASSES - the file is properly rejected!
         self.assertFalse(
             success,
-            "File with spoofed extension should be REJECTED, but it's ACCEPTED! "
-            "The system only checks extension, not magic bytes."
+            "File with spoofed extension should be REJECTED! "
+            "The system now checks both extension and magic bytes."
         )
     
     def test_spoofed_exe_file_as_png_FAILS(self):
         """
-        FAILING TEST: Another example of the vulnerability.
+        FIXED TEST: Another example that the vulnerability is corrected.
         
-        An executable file renamed to .png is accepted.
+        An executable file renamed to .png is now properly REJECTED.
         
         Expected: File should be REJECTED
-        Actual: File is ACCEPTED
+        Actual: File is REJECTED
         """
         # Windows executable magic bytes: MZ
         exe_content = b'MZ\x90\x00' + b'\x00' * 100
         
         success, message, path = self.validator.upload_file("virus.png", exe_content)
         
-        # THIS ASSERTION FAILS
+        # This assertion now PASSES
         self.assertFalse(
             success,
-            "Executable file disguised as PNG should be REJECTED, but it's ACCEPTED!"
+            "Executable file disguised as PNG should be REJECTED!"
         )
     
     def test_magic_bytes_validator_works_correctly(self):
         """
         Test that the magic bytes validator function works correctly.
         
-        This shows that the validation logic EXISTS and works,
-        but it's not being called by upload_file()!
+        This confirms that the validation logic correctly identifies
+        file type mismatches.
         """
         # Valid JPEG
         valid_jpeg = b'\xFF\xD8\xFF\xE0\x00\x10JFIF'
@@ -178,7 +177,7 @@ class TestFileUploadSecurity(unittest.TestCase):
 
 class TestSecurityIssueIsolation(unittest.TestCase):
     """
-    Isolated tests that clearly demonstrate the security gap.
+    Isolated tests that clearly verify the security fix.
     """
     
     def setUp(self):
@@ -191,9 +190,9 @@ class TestSecurityIssueIsolation(unittest.TestCase):
     
     def test_security_gap_extension_only_check(self):
         """
-        Clear demonstration: upload_file() doesn't call validate_magic_bytes().
+        Verification test: upload_file() now properly calls validate_magic_bytes().
         
-        This is a FAILING TEST that proves the vulnerability.
+        This test proves the security vulnerability has been fixed.
         """
         # Create a text file masquerading as a PDF
         fake_pdf = b'This is just text, not a real PDF file'
@@ -202,14 +201,14 @@ class TestSecurityIssueIsolation(unittest.TestCase):
         is_valid_content = self.validator.validate_magic_bytes(fake_pdf, "document.pdf")
         self.assertFalse(is_valid_content, "Content should fail magic bytes check")
         
-        # But upload_file() accepts it anyway!
+        # With the fix, upload_file() should now reject it
         success, message, path = self.validator.upload_file("document.pdf", fake_pdf)
         
-        # THIS FAILS: The file is accepted despite invalid content
+        # This now PASSES - the file is properly rejected!
         self.assertFalse(
             success,
-            f"SECURITY ISSUE: File with invalid content was accepted!\n"
-            f"The validate_magic_bytes() method exists and works, but upload_file() doesn't call it.\n"
+            f"SECURITY FIX VERIFIED: File with invalid content is correctly REJECTED!\n"
+            f"The validate_magic_bytes() method is now called by upload_file().\n"
             f"Result: {message}"
         )
 
