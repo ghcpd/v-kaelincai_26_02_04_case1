@@ -1,9 +1,9 @@
 @echo off
-REM File Upload Security Test Runner - FIXED VERSION
+REM File Upload Security Test Runner
 REM This script sets up the environment and runs tests
 
 echo ========================================
-echo File Upload Security - Test Runner (FIXED)
+echo File Upload Security - Test Runner
 echo ========================================
 echo.
 
@@ -40,16 +40,11 @@ python -m pytest tests/ -v --tb=short
 echo.
 echo ========================================
 echo.
-echo EXPECTED RESULTS (FIXED VERSION):
-echo   - ALL 10 tests should PASS
-echo   - Including the 3 security validation tests
+echo Expected Results:
+echo   - 10 tests should PASS (all security features working)
+echo   - 0 tests should FAIL
 echo.
-echo The security vulnerability has been fixed:
-echo   - File content (magic bytes) is now validated
-echo   - Files with spoofed extensions are correctly REJECTED
-echo   - Legitimate files with proper content are ACCEPTED
-echo.
-echo See SOLUTION.md for details on the fix.
+echo All tests passing indicates the security vulnerability is fixed!
 echo ========================================
 echo.
 
