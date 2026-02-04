@@ -1,0 +1,1 @@
+See changes: validate magic bytes, keep size and sanitization.
