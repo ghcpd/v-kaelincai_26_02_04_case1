@@ -1,1 +1,0 @@
-Fixed file upload validator. Run tests: python -m pytest tests -v
