@@ -41,13 +41,10 @@ echo.
 echo ========================================
 echo.
 echo Expected Results:
-echo   - 7 tests should PASS (legitimate files, size limits, etc.)
-echo   - 3 tests should FAIL (demonstrating the security vulnerability)
+echo   - 10 tests should PASS (all security features working)
+echo   - 0 tests should FAIL
 echo.
-echo The failing tests show that files with spoofed extensions
-echo are accepted when they should be rejected.
-echo.
-echo See KNOWN_ISSUE.md for details on the vulnerability.
+echo All tests passing indicates the security vulnerability is fixed!
 echo ========================================
 echo.
 
