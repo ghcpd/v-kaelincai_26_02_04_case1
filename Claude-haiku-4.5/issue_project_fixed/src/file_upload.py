@@ -1,8 +1,9 @@
 """
 File Upload Handler with Security Validation
 
-KNOWN ISSUE: This implementation only validates file extensions,
-not the actual file content (magic bytes). This is a security vulnerability.
+FIXED: This implementation now validates both file extensions AND actual file 
+content (magic bytes). The validate_magic_bytes() method is now called during 
+upload validation to prevent file type spoofing attacks.
 """
 import os
 import re
@@ -20,6 +21,7 @@ class FileUploadValidator:
     - File size limits
     - Filename sanitization
     - Path traversal prevention
+    - File content validation (magic bytes verification)
     """
     
     # Allowed file extensions (whitelist)
@@ -78,9 +80,6 @@ class FileUploadValidator:
         """
         Validate file extension against whitelist.
         
-        ISSUE: This only checks the extension, not the actual file content!
-        An attacker can rename malicious.py to malicious.jpg and bypass this check.
-        
         Args:
             filename: File name to validate
             
@@ -106,8 +105,9 @@ class FileUploadValidator:
         """
         Validate file content by checking magic bytes (file signature).
         
-        ISSUE: This method exists but is NOT called by upload_file()!
-        This is the security gap - we have the capability but don't use it.
+        This method ensures that the actual file content matches the declared
+        file type, preventing attackers from uploading malicious files with
+        spoofed extensions (e.g., a Python script renamed to .jpg).
         
         Args:
             file_content: File content as bytes
@@ -144,8 +144,9 @@ class FileUploadValidator:
         """
         Upload and save a file after validation.
         
-        ISSUE: Does not call validate_magic_bytes()!
-        Only validates extension, making it vulnerable to file type spoofing.
+        FIXED: Now calls validate_magic_bytes() to verify file content matches
+        the declared file type. This prevents file type spoofing attacks where
+        malicious files are renamed with allowed extensions.
         
         Args:
             filename: Original filename
@@ -168,8 +169,10 @@ class FileUploadValidator:
         if not self.validate_file_size(file_content):
             return False, f"File too large. Maximum size: {self.MAX_FILE_SIZE} bytes", None
         
-        # NOTE: validate_magic_bytes() is NOT called here!
-        # This is the security vulnerability we're demonstrating
+        # SECURITY FIX: Now validate the actual file content (magic bytes)
+        # This ensures that the file content matches the declared file type
+        if not self.validate_magic_bytes(file_content, safe_filename):
+            return False, "File content does not match the declared file type. The file may be corrupted or falsely named.", None
         
         # Generate unique filename to prevent overwrites
         file_hash = hashlib.md5(file_content).hexdigest()[:8]

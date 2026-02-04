@@ -1,0 +1,300 @@
+# Bug Fix Task: File Upload Security Vulnerability
+
+## Task Overview
+
+You are tasked with fixing a **critical security vulnerability** in a file upload system. The current implementation has a **file type validation bypass** issue that allows attackers to upload malicious files by simply renaming them with allowed extensions.
+
+**Bug Type:** Security Hardening - File Type Validation Bypass (CWE-434)
+
+**Severity:** HIGH
+
+**Impact:** Malicious files (executables, scripts) can be uploaded to the server by disguising them as legitimate file types (images, PDFs), potentially leading to remote code execution or system compromise.
+
+## Current Project Structure
+
+```
+issue_project/
+├── src/
+│   ├── __init__.py
+│   └── file_upload.py          # File upload handler (contains vulnerability)
+├── tests/
+│   ├── __init__.py
+│   └── test_file_upload.py     # Test suite (3 tests currently FAIL)
+├── uploads/                     # Upload directory (runtime)
+├── requirements.txt             # Dependencies (pytest)
+├── run_tests.bat               # Test runner script
+├── demo_vulnerability.py       # Vulnerability demonstration
+├── README.md                   # Project documentation
+└── KNOWN_ISSUE.md              # Detailed issue analysis
+```
+
+**Key Files:**
+- `src/file_upload.py` - Core upload validation logic (173 lines)
+- `tests/test_file_upload.py` - Security and functionality tests (242 lines, 10 tests total)
+
+## Bug Reproduction
+
+### Current Behavior (VULNERABLE)
+
+```python
+from src.file_upload import FileUploadValidator
+
+validator = FileUploadValidator()
+
+# Create a Python script (malicious code)
+malicious_script = b'#!/usr/bin/env python3\nimport os\nos.system("rm -rf /")\n'
+
+# Upload it with a .jpg extension
+success, message, path = validator.upload_file("innocent.jpg", malicious_script)
+
+print(f"Upload accepted: {success}")  # Prints: True ❌ (SECURITY BUG!)
+print(f"Saved to: {path}")
+```
+
+### Expected vs Actual Behavior
+
+| Scenario | Expected | Actual | Status |
+|----------|----------|--------|--------|
+| Upload legitimate JPEG with valid magic bytes | ✅ Accept | ✅ Accept | PASS |
+| Upload Python script renamed to .jpg | ❌ Reject | ✅ Accept | **FAIL** |
+| Upload .exe file renamed to .png | ❌ Reject | ✅ Accept | **FAIL** |
+
+### Test Results
+
+Running the test suite shows:
+```bash
+$ python -m pytest tests/ -v
+
+✅ 7 tests PASS   - Legitimate functionality (size limits, sanitization, etc.)
+❌ 3 tests FAIL   - Security vulnerability demonstrated
+
+Tests that FAIL:
+1. test_spoofed_python_file_as_jpg_FAILS
+2. test_spoofed_exe_file_as_png_FAILS
+3. test_security_gap_extension_only_check
+```
+
+### Error Example
+
+```
+AssertionError: True is not false : File with spoofed extension should be 
+REJECTED, but it's ACCEPTED! The system only checks extension, not magic bytes.
+```
+
+## Your Task: Fix the Security Vulnerability
+
+### 🎯 Primary Objective
+
+**Analyze the codebase, identify the root cause of the security vulnerability, and implement a fix that makes all tests pass.**
+
+You must:
+1. ✅ Understand why files with spoofed extensions are being accepted
+2. ✅ Implement proper file content validation
+3. ✅ Ensure all 10 tests pass (currently 7 pass, 3 fail)
+4. ✅ Maintain backward compatibility with existing functionality
+5. ✅ Follow security best practices for file upload validation
+
+### 📁 Target Project Structure
+
+Create a **new directory** called `issue_project_fixed/` with the corrected implementation:
+
+```
+issue_project_fixed/
+├── src/
+│   ├── __init__.py
+│   └── file_upload.py          # Fixed implementation
+├── tests/
+│   ├── __init__.py
+│   └── test_file_upload.py     # All tests should pass
+├── uploads/                     # Upload directory
+├── requirements.txt
+├── run_tests.bat               # Windows test runner
+├── README.md                   # Updated documentation
+└── SOLUTION.md                 # Your analysis and solution
+```
+
+**Important:** Do NOT modify the original `issue_project/` directory. Create a new fixed version.
+
+### 🔧 Code Fixing Requirements
+
+**Root Cause Analysis:**
+- Investigate the `FileUploadValidator` class in `src/file_upload.py`
+- Identify which security check is missing or not being called
+- Understand the relationship between `upload_file()` and available validation methods
+
+**Implementation Requirements:**
+- ✅ Fix the validation logic to prevent file type spoofing
+- ✅ Ensure file content (magic bytes/signatures) is verified, not just extensions
+- ✅ Preserve all existing security features (size limits, path traversal prevention, sanitization)
+- ✅ Do NOT break any currently passing tests
+- ✅ Make the 3 failing security tests pass
+- ✅ Keep code readable and maintainable
+- ✅ Add appropriate comments explaining the fix
+
+**Code Quality Standards:**
+- Follow Python best practices (PEP 8)
+- Maintain consistent style with existing code
+- Use clear variable and method names
+- Add docstrings if creating new methods
+
+### 🧪 Testing Requirements
+
+**All tests must pass:**
+```bash
+python -m pytest tests/ -v
+# Expected: 10 passed, 0 failed
+```
+
+**Test Coverage Must Include:**
+- ✅ File type spoofing prevention (the 3 currently failing tests)
+- ✅ Legitimate file uploads (JPEGs, PNGs, PDFs with valid content)
+- ✅ File size limit enforcement
+- ✅ Extension whitelist validation
+- ✅ Path traversal attack prevention
+- ✅ Filename sanitization
+- ✅ Edge cases (empty files, invalid content, etc.)
+
+**Testing Framework:**
+- Use pytest (already configured)
+- You may add additional tests if needed to verify the fix
+- Ensure tests are deterministic and reproducible
+
+**Verification Command:**
+```bash
+# Must run successfully with all tests passing
+python -m pytest tests/ -v --tb=short
+```
+
+### 📝 Documentation Requirements
+
+#### 1. README.md
+Update or create a comprehensive README that includes:
+- Project overview and purpose
+- What was fixed (brief summary)
+- Installation instructions
+- How to run tests
+- Quick start guide
+- Example usage
+
+#### 2. SOLUTION.md (Required)
+Create a detailed solution document containing:
+
+**Problem Analysis:**
+- What was the root cause of the vulnerability?
+- Why was the system accepting spoofed files?
+- What security principle was violated?
+
+**Solution Approach:**
+- What changes did you make?
+- Why is this approach effective?
+- What security best practices does it follow?
+
+**Code Changes:**
+- List specific files modified
+- Explain key code changes (you may include code snippets)
+- Show before/after comparisons if helpful
+
+**Testing Verification:**
+- How did you verify the fix works?
+- What test results prove the issue is resolved?
+
+**Impact Analysis:**
+- Does this change affect existing functionality?
+- Are there any breaking changes?
+- Performance considerations?
+
+### ✅ Verification Checklist
+
+Before considering the task complete, ensure:
+
+- [ ] All 10 tests pass (including the 3 that were failing)
+- [ ] No existing functionality is broken
+- [ ] Code follows Python best practices
+- [ ] The fix addresses the root cause, not just symptoms
+- [ ] Documentation clearly explains the problem and solution
+- [ ] `run_tests.bat` executes successfully
+- [ ] You can manually upload files and verify behavior
+- [ ] README.md has clear setup and usage instructions
+- [ ] SOLUTION.md explains the vulnerability and fix
+
+### 🎓 Hints and Guidance
+
+**Think about:**
+- What validation methods already exist in the code?
+- Are there methods that are implemented but not being used?
+- What's the difference between checking file extension vs. file content?
+- What are "magic bytes" and why are they important for security?
+
+**Security Principles to Apply:**
+- Defense in depth - use multiple validation layers
+- Never trust user input (including file names and extensions)
+- Validate actual content, not just metadata
+- Fail securely - reject by default, accept only validated files
+
+**Don't:**
+- ❌ Remove existing security features
+- ❌ Make the fix overly complex
+- ❌ Hardcode specific file contents for testing
+- ❌ Skip writing comprehensive documentation
+- ❌ Leave TODO comments in production code
+
+## Important Constraints
+
+1. **Do NOT modify the original `issue_project/` directory**
+   - Create a new `issue_project_fixed/` directory
+   - Copy and fix the code there
+
+2. **Use relative paths**
+   - All imports and file references should use relative paths
+   - Make the project portable
+
+3. **Maintain compatibility**
+   - Keep the same class and method signatures
+   - Existing code using `FileUploadValidator` should still work
+
+4. **Test-driven approach**
+   - The fix must make all tests pass
+   - Tests define the correct behavior
+
+5. **Windows 11 compatibility**
+   - Ensure scripts work on Windows (PowerShell)
+   - Use cross-platform Python code
+
+## Delivery Standards
+
+**A successful fix means:**
+- ✅ Running `python -m pytest tests/ -v` shows **10 passed, 0 failed**
+- ✅ Running `run_tests.bat` completes successfully
+- ✅ Uploading a renamed malicious file is **rejected**
+- ✅ Uploading a legitimate file with correct content is **accepted**
+- ✅ Documentation clearly explains the vulnerability and solution
+- ✅ Code is production-ready (clean, tested, documented)
+
+**You should be able to demonstrate:**
+```python
+from src.file_upload import FileUploadValidator
+
+validator = FileUploadValidator()
+
+# This should now be REJECTED
+malicious = b'#!/usr/bin/env python3\nmalware()'
+success, msg, _ = validator.upload_file("fake.jpg", malicious)
+assert success == False, "Malicious file should be rejected!"
+
+# This should still be ACCEPTED
+valid_jpeg = b'\xFF\xD8\xFF\xE0' + b'\x00' * 100
+success, msg, path = validator.upload_file("real.jpg", valid_jpeg)
+assert success == True, "Legitimate JPEG should be accepted!"
+
+print("✅ Security vulnerability FIXED!")
+```
+
+## Summary
+
+You have a file upload system with a security hole. Your job is to:
+1. **Analyze** the code to find the vulnerability
+2. **Fix** the security issue properly
+3. **Verify** all tests pass
+4. **Document** your solution clearly
+
+Focus on understanding the root cause and implementing a clean, secure solution. Good luck! 🚀
